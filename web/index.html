@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hydrogen Airliner Optimizer</title>
+<meta name="description" content="Design the same airliner for liquid hydrogen and for kerosene, and compare energy, weight and size.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M7 1h2v5l6 4v2l-6-2v3l2 1v1H5v-1l2-1v-3l-6 2v-2l6-4z' fill='%2335c8e8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three/three.module.js"}}</script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Hydrogen Airliner Optimizer</h1>
+  <p>The same journey, designed twice: once for liquid hydrogen, once for kerosene.</p>
+</header>
+<main>
+  <form id="controls" aria-label="Mission" onsubmit="return false">
+    <label class="row">Example <select id="preset"></select></label>
+    <fieldset>
+      <legend>Mission</legend>
+      <div class="field"><label for="pax">Passengers</label><output id="pax_o"></output><input id="pax" type="range" min="100" max="450" step="10"></div>
+      <div class="field"><label for="range">Range</label><output id="range_o"></output><input id="range" type="range" min="500" max="7000" step="100"></div>
+      <div class="field"><label for="M">Cruise Mach number</label><output id="M_o"></output><input id="M" type="range" min="0.7" max="0.88" step="0.01"></div>
+      <div class="field"><label for="field">Runway length</label><output id="field_o"></output><input id="field" type="range" min="1600" max="3600" step="50"></div>
+    </fieldset>
+    <fieldset>
+      <legend id="gl">Optimise for</legend>
+      <div class="seg" role="radiogroup" aria-labelledby="gl">
+        <label><input type="radio" name="goal" value="energy" checked><span>Least energy</span></label><label><input type="radio" name="goal" value="gross"><span>Least weight</span></label>
+      </div>
+      <p class="hint">Chooses wing area, wing aspect ratio, cruise altitude, engine thrust and foam thickness.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Hydrogen technology</legend>
+      <div class="field"><label for="tank">Tank weight</label><output id="tank_o"></output><input id="tank" type="range" min="50" max="250" step="10"></div>
+      <div class="field"><label for="foam">Heat leak through foam</label><output id="foam_o"></output><input id="foam" type="range" min="50" max="300" step="10"></div>
+      <p class="hint">100% is the technology assumed in the 1975 NASA/Lockheed study.</p>
+    </fieldset>
+  </form>
+
+  <section id="stage" aria-label="The two aircraft">
+    <p id="verdict" role="status"></p>
+    <div id="view"><canvas id="canvas" aria-label="3D view of the hydrogen and kerosene aircraft at the same scale. Drag to turn, scroll to zoom."></canvas></div>
+    <div id="viewbar">
+      <span class="key"><i style="background:#35c8e8"></i>Liquid hydrogen</span>
+      <span class="key"><i style="background:#f2a541"></i>Kerosene</span>
+      <span class="key"><i style="background:#8b98a0"></i>Cabin floor</span>
+      <button type="button" id="home">Reset view</button>
+    </div>
+  </section>
+
+  <aside aria-label="Results">
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">Hydrogen</th><th scope="col">Kerosene</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <h2>Energy per seat against range</h2>
+    <svg id="chart" viewBox="0 0 340 230" role="img" aria-label="Energy per seat-kilometre against range for both fuels"></svg>
+    <p class="hint">Each point on a line is a new aircraft optimised for that range. Circles are the designs printed in the NASA/Lockheed reports, for the nearest cabin size. Most sit higher, partly because their wings are shorter: Lockheed chose them for cost.</p>
+  </aside>
+</main>
+<footer>
+  <p>A concept-level study. Checked against ten NASA/Lockheed paper designs from 1975–76: take-off weight within 6%, trip fuel within 9%. It favours hydrogen by up to 6% in energy compared with those studies up to 5,500 nmi, so small gaps mean nothing. Energy is what is in the fuel tank, including hydrogen that boils off. Making, liquefying and transporting the hydrogen is not included, nor is cost or climate effect. Not for design approval.</p>
+</footer>
+</body>
+</html>

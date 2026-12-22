@@ -1,0 +1,2 @@
+-r requirements.txt
+aerosandbox==4.2.10
