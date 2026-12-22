@@ -3,6 +3,8 @@
 Designs the same airliner twice, once for liquid hydrogen and once for kerosene, and compares them: energy, weight, size and
 where the fuel goes. Runs in the browser with a 3D view of both aircraft. The method is tested on aircraft it was not tuned on.
 
+**Live page: https://harshjoshi7.github.io/hydrogen-airliner-optimizer/**
+
 Liquid hydrogen holds 2.8 times the energy of kerosene per kilogram but needs about four times the volume, in insulated tanks that
 do not fit in a wing. NASA and Lockheed studied this in 1974 to 1976 and printed full weight statements for matching hydrogen and
 kerosene designs. This project tunes its method mainly on the kerosene designs, then checks whether it predicts the hydrogen ones.
@@ -116,3 +118,7 @@ The numbers in `h2air/lockheed.py` were copied by hand from the scanned reports.
 | `web/` | The page; `web/js/model.js` mirrors the Python files |
 | `tests/`, `validate.py`, `tools/` | Tests, validation report, tuning, cross-check |
 | `docs/design.md` | Design decisions and targets, written before the code |
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). three.js keeps its own MIT licence in `web/vendor/three/LICENSE`.
