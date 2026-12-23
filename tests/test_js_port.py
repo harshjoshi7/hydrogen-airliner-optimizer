@@ -52,3 +52,9 @@ def test_browser_model_matches_python():
         same(new_mission(*p), r, 1e-12)
     for c, r in zip(cases["optimise"], js["optimise"]):
         assert r[c[1]] == pytest.approx(optimise(*c)[c[1]], rel=1e-7)      # flat optimum: compare the value reached
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js is not installed")
+def test_headline_states_the_lean():
+    out = subprocess.run(["node", str(HERE / "js/check_verdict.mjs")], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr

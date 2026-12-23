@@ -12,9 +12,11 @@ kerosene designs. This project tunes its method mainly on the kerosene designs, 
 ## What it finds
 
 - At 400 seats and 5,500 nmi, the hydrogen aircraft uses 8% less energy per seat and is 24% lighter at take-off, but 9 m longer.
+  The model leans up to 6% toward hydrogen at this range, so the real energy gap could be as small as 3%.
 - At 130 seats and 1,500 nmi the two are too close to call.
 - **It cannot say at what range hydrogen starts to win.** That was the original question. The energy gap changes so slowly with range
-  that a few percent of model error moves the answer by thousands of miles. The page says "too close to call" when the gap is under 6%.
+  that a few percent of model error moves the answer by thousands of miles. The page says "too close to call" when the gap is under 6%,
+  rising to 7% at 7,000 nmi.
 
 Energy means the energy in the fuel tank, including hydrogen that boils off. Making, liquefying and transporting hydrogen takes a lot
 more energy and is not included.
