@@ -5,6 +5,8 @@ where the fuel goes. Runs in the browser with a 3D view of both aircraft. The me
 
 **Live page: https://harshjoshi7.github.io/hydrogen-airliner-optimizer/**
 
+![Hydrogen and kerosene airliners for 400 seats and 5,500 nmi side by side with their fuel tanks visible, the results table and energy per seat against range](docs/explorer.jpg)
+
 Liquid hydrogen holds 2.8 times the energy of kerosene per kilogram but needs about four times the volume, in insulated tanks that
 do not fit in a wing. NASA and Lockheed studied this in 1974 to 1976 and printed full weight statements for matching hydrogen and
 kerosene designs. This project tunes its method mainly on the kerosene designs, then checks whether it predicts the hydrogen ones.
