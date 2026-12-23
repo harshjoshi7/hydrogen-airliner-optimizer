@@ -1,5 +1,6 @@
 import { LHV } from './model.js';
 import { AircraftScene } from './scene.js';
+import { verdict } from './verdict.js';
 
 const $ = id => document.getElementById(id);
 const LB = 0.45359237, FT = 0.3048;
@@ -16,7 +17,6 @@ const SLIDERS = {
 // Printed block fuel of the Lockheed designs: seats, range nmi, fuel, lb
 const PRINTED = [[130, 1500, 'LH2', 5061], [130, 1500, 'JetA', 13645], [200, 3000, 'LH2', 17028], [200, 3000, 'JetA', 50076],
   [400, 3000, 'LH2', 28000], [400, 3000, 'JetA', 82400], [400, 5500, 'LH2', 52851], [400, 5500, 'JetA', 165591]];
-const CLOSE = 0.06;   // largest error of the hydrogen-to-kerosene energy ratio in validation up to 5,500 nmi
 
 const num = (v, d = 0) => v.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
 const ROWS = [
@@ -58,19 +58,9 @@ function request() {
   timer = setTimeout(() => { curve = []; worker.postMessage({ id: ++id, ...settings() }); }, 60);
 }
 
-function verdict(h, k) {
-  const names = [!h && 'hydrogen', !k && 'kerosene'].filter(Boolean);
-  if (names.length) return [`No ${names.join(' or ')} aircraft can fly this mission.`, 'Its weight keeps growing faster than the fuel it can carry. Try a shorter range, lighter tanks or a lower Mach number.'];
-  const gap = h.energy / k.energy - 1, pc = num(Math.abs(gap) * 100, 0);
-  const w = Math.round(100 * (h.gross / k.gross - 1));
-  const weight = `The hydrogen aircraft is ${Math.abs(w)}% ${w < 0 ? 'lighter' : 'heavier'} at take-off and ${num((h.length - k.length) * FT)} m longer.`;
-  if (Math.abs(gap) < CLOSE) return ['Too close to call on energy.', `The model gives hydrogen ${pc}% ${gap < 0 ? 'less' : 'more'}, which is within its error. ${weight}`];
-  return [`Hydrogen uses ${pc}% ${gap < 0 ? 'less' : 'more'} energy per seat.`, weight];
-}
-
 function results({ LH2, JetA }) {
   current = { LH2, JetA };
-  const [head, more] = verdict(LH2, JetA);
+  const [head, more] = verdict(LH2, JetA, +$('range').value);
   $('verdict').replaceChildren(head, Object.assign(document.createElement('small'), { textContent: more }));
   $('rows').className = '';
   $('rows').innerHTML = ROWS.map(([name, f]) => `<tr><th scope="row">${name}</th><td>${LH2 ? f(LH2) : '–'}</td><td>${JetA ? f(JetA) : '–'}</td></tr>`).join('');
