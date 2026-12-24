@@ -39,6 +39,7 @@ const ROWS = [
 ];
 
 const scene = new AircraftScene($('canvas'));
+$('no3d').hidden = !!scene.renderer;
 const worker = new Worker('js/worker.js', { type: 'module' });
 let id = 0, curve = [], current = null, timer = 0;
 
