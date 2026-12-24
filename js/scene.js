@@ -1,10 +1,11 @@
-// 3D view: the two aircraft side by side at the same scale, with see-through skins so the fuel shows.
+// 3D view: hydrogen on the left half, kerosene on the right, each turning about itself at the same scale, with see-through
+// skins so the fuel shows. One camera draws both; the coloured halves are the page behind a clear canvas.
 // The outline is a sketch built from the sized dimensions (length, diameter, wing, tail, thrust, tank volume).
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 
 const FT = 0.3048, SWEEP = Math.tan(30 * Math.PI / 180), TAPER = 0.3;
-export const COLOURS = { LH2: 0x35c8e8, JetA: 0xf2a541 };
+export const COLOURS = { LH2: 0x1b86c6, JetA: 0xd24e00 };
 
 // Thin tapered surface. root and tip: [x of leading edge, y, z, chord]
 function surface(root, tip, thickness, mirror) {
@@ -40,25 +41,27 @@ export class AircraftScene {
   constructor(canvas) {
     this.canvas = canvas;
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      this.renderer.autoClear = false;
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     } catch { this.renderer = null; }                    // no WebGL: the page shows a note and keeps its figures
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x11171b);
     this.camera = new THREE.PerspectiveCamera(28, 1, 1, 2000);
     this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enablePan = false;
+    canvas.style.touchAction = 'pan-y';                  // a finger moving up or down still scrolls the page
     this.controls.maxDistance = 600;
     this.controls.minDistance = 25;
     this.controls.addEventListener('change', () => this.draw());
     this.controls.addEventListener('start', () => { this.moved = true; });
-    this.scene.add(new THREE.HemisphereLight(0xeaf2f6, 0x6a757c, 2.4));
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9fb0bb, 2.6));
     const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(-40, 90, 50);
     this.scene.add(sun);
-    this.skin = new THREE.MeshStandardMaterial({ color: 0xcfd8dd, roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide });
-    this.shell = new THREE.MeshStandardMaterial({ color: 0xcfd8dd, roughness: 0.4, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
-    this.engine = new THREE.MeshStandardMaterial({ color: 0x7d8a92, roughness: 0.45, metalness: 0.3, side: THREE.DoubleSide });
-    this.cabin = new THREE.MeshStandardMaterial({ color: 0x8b98a0, roughness: 0.9 });
+    this.skin = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0, side: THREE.DoubleSide });
+    this.shell = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide });
+    this.engine = new THREE.MeshStandardMaterial({ color: 0x2c4258, roughness: 0.6, metalness: 0, side: THREE.DoubleSide });
+    this.cabin = new THREE.MeshStandardMaterial({ color: 0x8ea1ae, roughness: 0.9 });
     this.fuel = Object.fromEntries(Object.entries(COLOURS).map(([k, c]) => [k, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })]));
     this.planes = new THREE.Group();
     this.scene.add(this.planes);
@@ -114,26 +117,34 @@ export class AircraftScene {
   show(pair) {
     this.planes.traverse(o => o.geometry?.dispose());
     this.planes.clear();
-    const all = Object.values(pair).filter(Boolean);
-    if (!all.length) { this.draw(); return; }
-    const span = Math.max(...all.map(a => a.span)) * FT, long = Math.max(...all.map(a => a.length)) * FT;
-    this.size = { span, long, n: all.length };
-    all.forEach((a, i) => {
-      const g = this.build(a);
-      g.rotation.y = -Math.PI / 2;                                // noses toward the viewer
-      g.position.set(((all.length - 1) / 2 - i) * span * 1.06, 0, -a.length * FT / 2);     // first one on the left
-      this.planes.add(g);
+    this.pair = ['LH2', 'JetA'].map(f => {
+      if (!pair[f]) return null;
+      const g = this.build(pair[f]);
+      g.rotation.y = -Math.PI / 2;
+      g.position.z = -pair[f].length * FT / 2;                    // turns about its middle; nose away from the viewer
+      const holder = new THREE.Group();
+      holder.add(g);
+      this.planes.add(holder);
+      return holder;
     });
+    const all = Object.values(pair).filter(Boolean);
+    this.size = all.length ? { span: Math.max(...all.map(a => a.span)) * FT, long: Math.max(...all.map(a => a.length)) * FT } : null;
     if (!this.moved) this.home(); else this.draw();
+  }
+
+  // The clear space on either side of the result card, or two halves above it on a narrow page
+  frames() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    return w > 760 ? { w: Math.max(0.29 * w, (w - 470) / 2), h: 0.8 * h, y: 0.2 * h } : { w: w / 2, h: h - 84, y: 0 };
   }
 
   home() {
     this.moved = false;
     if (!this.size) return;
-    const t = Math.tan(this.camera.fov * Math.PI / 360), w = this.size.n * 1.08 * this.size.span;
-    const d = Math.max(w / (2 * t * this.camera.aspect) + 0.12 * this.size.long, 0.5 * this.size.long / t);
+    const { w, h } = this.frames(), t = Math.tan(this.camera.fov * Math.PI / 360);
+    const d = Math.max(1.12 * this.size.span / (2 * t * w / h), 1.12 * this.size.long / (2 * t)) + 6;
     this.controls.target.set(0, 0, 0);
-    this.camera.position.set(0, 0.68 * d, -0.73 * d);
+    this.camera.position.set(0, 0.9 * d, 0.44 * d);
     this.controls.update();
     this.draw();
   }
@@ -142,10 +153,26 @@ export class AircraftScene {
     const box = this.canvas.parentElement, w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
     this.renderer?.setSize(w, h, false);
-    this.camera.aspect = w / h;
+    const f = this.frames();
+    this.camera.aspect = f.w / f.h;
     this.camera.updateProjectionMatrix();
     if (!this.moved) this.home(); else this.draw();
   }
 
-  draw() { this.renderer?.render(this.scene, this.camera); }
+  draw() {
+    const r = this.renderer;
+    if (!r || !this.pair) return;
+    const f = this.frames(), W = this.canvas.clientWidth;
+    r.setScissorTest(false);
+    r.clear();
+    r.setScissorTest(true);
+    this.pair.forEach((p, i) => {
+      if (!p) return;
+      this.pair.forEach(q => { if (q) q.visible = q === p; });
+      const x = i ? W - f.w : 0;
+      r.setViewport(x, f.y, f.w, f.h);                           // measured from the bottom of the canvas
+      r.setScissor(x, f.y, f.w, f.h);
+      r.render(this.scene, this.camera);
+    });
+  }
 }
