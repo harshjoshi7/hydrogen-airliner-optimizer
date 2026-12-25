@@ -68,10 +68,11 @@ function results({ LH2, JetA }) {
   $('caution').textContent = more;
   $('farSay').textContent = `${range.toLocaleString('en')} nautical miles: ${head[0].toLowerCase()}${head.slice(1)}`;
   $('rows').className = '';
+  judge(LH2, JetA);
   const pair = [['Energy per seat, per km', a => a.energy, v => `${num(v)} kJ`], ['Weight at take-off', a => a.gross, tonnes], ['Fuel for the trip', a => a.block_fuel, tonnes]];
   $('bars').innerHTML = pair.map(([n, f, t]) => { const v = [LH2, JetA].map(a => (a ? f(a) : 0)), top = Math.max(...v) || 1; return `<div><p>${n}</p>${v.map((x, i) => `<div class="bar ${i ? 'warm' : 'cold'}"><i style="width:${x / top * 100}%"></i>${x ? t(x) : 'none'}</div>`).join('')}</div>`; }).join('');
   $('rows').innerHTML = ROWS.map(([name, f]) => `<tr><th scope="row">${name}</th><td>${LH2 ? f(LH2) : '–'}</td><td>${JetA ? f(JetA) : '–'}</td></tr>`).join('');
-$('main_rows').innerHTML = MAIN.map(([name, f]) => `<div><dt>${name}</dt><dd class="cold">${LH2 ? f(LH2) : '–'}</dd><dd class="warm">${JetA ? f(JetA) : '–'}</dd></div>`).join('');
+  $('main_rows').innerHTML = MAIN.map(([name, f]) => `<div><dt>${name}</dt><dd class="cold">${LH2 ? f(LH2) : '–'}</dd><dd class="warm">${JetA ? f(JetA) : '–'}</dd></div>`).join('');
   if (LH2) {
     const seats = $('pax').value, nmi = range.toLocaleString('en');
     $('intro').textContent = `${seats} people, ${nmi} nautical miles, ${num(LH2.length * FT)} metres long. The numbers come from a sizing model checked against NASA and Lockheed studies.`;
@@ -80,6 +81,28 @@ $('main_rows').innerHTML = MAIN.map(([name, f]) => `<div><dt>${name}</dt><dd cla
     $('tank2').textContent = JetA ? `The kerosene aircraft carries ${tonnes(JetA.mission_fuel).replace(' t', ' tonnes')} for the same trip. Hydrogen is light, but it needs ${num(LH2.tank_volume * FT ** 3)} m³ of tank.` : `It needs ${num(LH2.tank_volume * FT ** 3)} m³ of tank.`;
   }
 }
+
+// ---- airline orders: conditions the hydrogen aircraft has to meet ----
+const metres = v => Math.round(v * FT * 10) / 10;
+const ORDERS = [
+  ['Island airline', 'Short runways and small airports.', [['150 seats or more', s => s.pax >= 150], ['2,000 nmi or more', s => s.range >= 2000], ['runway of 1,900 m or less', s => s.field * FT <= 1900.5], ['wing span within 36 m', (s, a) => metres(a.span) <= 36, a => `${num(a.span * FT, 1)} m`]]],
+  ['Ocean airline', 'Far, thrifty, and it has to fit the gate.', [['300 seats or more', s => s.pax >= 300], ['6,000 nmi or more', s => s.range >= 6000], ['at most 725 kJ per seat, per km', (s, a) => Math.round(a.energy) <= 725, a => `${num(a.energy)} kJ`], ['wing span within 52 m', (s, a) => metres(a.span) <= 52, a => `${num(a.span * FT, 1)} m`]]],
+  ['The sceptics', 'They fly kerosene and want a clear reason to change.', [['12% less energy than kerosene', (s, a, k) => k && Math.round(100 * (1 - a.energy / k.energy)) >= 12, (a, k) => (k ? `${num(100 * (1 - a.energy / k.energy), 1)}%` : 'no kerosene aircraft')], ['at most 200 t at take-off', (s, a) => a.gross * LB <= 200000, a => tonnes(a.gross)], ['today’s tank and foam weights', s => s.tank === 1 && s.foam === 1]]],
+];
+const wins = new Set((() => { try { return JSON.parse(localStorage.getItem('hydrogen-orders') || '[]'); } catch { return []; } })());
+let order = -1;
+ORDERS.forEach(([name], i) => {
+  const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name }); b.setAttribute('aria-pressed', 'false'); b.classList.toggle('won', wins.has(i));
+  b.onclick = () => { order = order === i ? -1 : i; $('yours').classList.toggle('playing', order >= 0); [...$('orderNames').children].forEach((o, n) => o.setAttribute('aria-pressed', n === order)); judge(current?.LH2, current?.JetA); }; $('orderNames').append(b);
+});
+function judge(a, k) {
+  if (order < 0) { $('wish').textContent = wins.size === ORDERS.length ? 'You won all three orders.' : 'Win an order: pick an airline and design what it asks for.'; $('wants').innerHTML = ''; return; }
+  const s = settings(), [, about, wants] = ORDERS[order], met = wants.map(w => !!a && !!w[1](s, a, k)), won = met.every(Boolean);
+  $('wants').innerHTML = wants.map(([text, , now], i) => `<li class="${met[i] ? 'ok' : ''}">${text}${now && a ? ` (now ${now(a, k)})` : ''}</li>`).join('');
+  $('wish').textContent = won ? 'They signed. The order is yours.' : about;
+  if (won && !wins.has(order)) { wins.add(order); $('orderNames').children[order].classList.add('won'); try { localStorage.setItem('hydrogen-orders', JSON.stringify([...wins])); } catch { /* private window: not kept */ } }
+}
+judge();
 
 function chart() {
   const s = settings(), seats = s.pax <= 160 ? 130 : s.pax <= 260 ? 200 : 400;

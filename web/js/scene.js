@@ -57,17 +57,10 @@ function lathe(profile, segments = 40) {
   return g;
 }
 
-function capsule(x, length, r) {
-  const end = Math.min(r / 2, length / 2), p = [];
-  for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 * i / 8; p.push([x + end * (1 - Math.cos(a)), r * Math.sin(a)]); }
-  for (let i = 8; i >= 0; i--) { const a = Math.PI / 2 * i / 8; p.push([x + length - end * (1 - Math.cos(a)), r * Math.sin(a)]); }
-  return lathe(p);
-}
-
-// Fuselage through round sections: [x, height of the middle, radius]; colour by part
+// Fuselage through sections: [x, height of the middle, half height, half width (the same if left out)]
 function hull(sections) {
   const N = 48, pos = [], idx = [];
-  for (const [x, y, r] of sections) for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N; pos.push(x, y + r * Math.sin(a), r * Math.cos(a)); }
+  for (const [x, y, r, w = r] of sections) for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N; pos.push(x, y + r * Math.sin(a), w * Math.cos(a)); }
   for (let s = 0; s < sections.length - 1; s++) for (let i = 0; i < N; i++) { const a = s * N + i, b = s * N + (i + 1) % N; idx.push(a, a + N, b, b, a + N, b + N); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
@@ -86,7 +79,7 @@ export class AircraftScene {
     Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 50, far: 350 }); this.scene.add(sun);
     this.buildSky();
     const paint = (color, more) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.28, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.15, side: THREE.DoubleSide, ...more });
-    this.kit = ['LH2', 'JetA'].map(f => ({ body: paint(0xffffff, { transparent: true }), wing: paint(0xf4f7fa, { transparent: true }), tail: paint(COLOURS[f]), dark: paint(0x14202e, { roughness: 0.12 }), lip: paint(0xc9d2da, { metalness: 0.9, roughness: 0.2 }), window: paint(0x1a2b3f, { transparent: true, roughness: 0.1 }),
+    this.kit = ['LH2', 'JetA'].map(f => ({ body: paint(0xffffff, { transparent: true }), wing: paint(0xf4f7fa, { transparent: true }), tail: paint(COLOURS[f]), dark: paint(0x14202e, { roughness: 0.12 }), lip: paint(0xc9d2da, { metalness: 0.9, roughness: 0.2 }), glass: paint(0x5f86a8, { roughness: 0.05, metalness: 0.75 }), window: paint(0x1a2b3f, { transparent: true, roughness: 0.1 }),
       seat: new THREE.MeshStandardMaterial({ color: 0x9fb2c4, roughness: 0.9 }), fuel: new THREE.MeshPhysicalMaterial({ color: COLOURS[f], roughness: 0.25, clearcoat: 1, emissive: COLOURS[f], emissiveIntensity: 0.18 }) }));
     this.holders = [0, 1].map(() => { const h = new THREE.Group(); this.scene.add(h); return h; });
     this.t = 0;
@@ -108,17 +101,26 @@ export class AircraftScene {
   build(a, k) {
     const g = new THREE.Group(), m = this.kit[k], add = (geo, mat, shadow = true) => { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = shadow; g.add(o); return o; };
     const L = a.length * FT, D = a.D * FT, R = D / 2, S = a.S * FT * FT, b = a.span * FT, foam = a.foam_ft * FT, ease = t => t * t * (3 - 2 * t);
-    const nose = 1.35 * D, tail = 3 * D, body = [], cone = [];
-    for (let i = 0; i <= 24; i++) { const t = i / 24, s = 1 - (1 - t) ** 2; body.push([nose * t * t, -0.22 * R * (1 - Math.sqrt(s)), Math.max(0.01, R * Math.sqrt(s) ** 1.12)]); }
-    const at = t => [L - tail + tail * t, 0.78 * R * ease(t) * t, R * (1 - 0.92 * t ** 1.7)];
+    // Nose: the crown rises gently from a low tip and the chin curves away sooner, as on wide-body airliners
+    const nose = 1.5 * D, tail = 3 * D, body = [], cone = [], TIP = -0.3 * R, curve = (u, p, q) => (1 - (1 - Math.min(1, u)) ** p) ** q;
+    const front3 = x => { const u = x / nose, top = TIP + (R - TIP) * curve(u, 2.15, 0.68), low = TIP - (R + TIP) * curve(u, 2.8, 0.56); return [x, (top + low) / 2, Math.max(0.01, (top - low) / 2), Math.max(0.01, R * curve(u, 2.3, 0.56))]; };
+    for (let i = 0; i <= 32; i++) body.push(front3(nose * (i / 32) ** 2));
+    const at = t => [L - tail + tail * t, 0.78 * R * ease(t) * t, R * (1 - 0.92 * t ** 1.7)], section = x => x < nose ? front3(x) : at(Math.max(0, (x - L + tail) / tail));
     for (let i = 0; i <= 12; i++) body.push(at(0.62 * i / 12)); for (let i = 0; i <= 12; i++) cone.push(at(0.62 + 0.38 * i / 12));
     const skin = add(hull(body), m.body); skin.renderOrder = 2; add(hull(cone), m.tail);
-    // cockpit window
-    const eye = []; for (const t of [0.40, 0.47, 0.54, 0.60]) { const s = 1 - (1 - t) ** 2; eye.push([nose * t * t, -0.22 * R * (1 - Math.sqrt(s)), R * Math.sqrt(s) ** 1.12 * 1.006]); }
-    const glass = hull(eye), keep = [], ix = glass.index.array; for (let i = 0; i < ix.length; i += 6) { const c = (i / 6) % 48 / 48 * 360; if (c > 22 && c < 158) keep.push(...ix.slice(i, i + 6)); } glass.setIndex(keep); add(glass, m.dark, false).renderOrder = 3;
+    // cockpit windows: a dark mask with three panes a side. Corners: [part of the nose length, degrees above the side]
+    const patch = (c, off) => { const n = 10, pos = [], idx = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const p = i / n, q = j / n, mix = k => (c[0][k] * (1 - p) + c[1][k] * p) * (1 - q) + (c[3][k] * (1 - p) + c[2][k] * p) * q, [x, y, h, w] = front3(nose * mix(0)), a = mix(1) * RAD; pos.push(x - off * 0.5, y + (h + off) * Math.sin(a), (w + off) * Math.cos(a)); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; idx.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+      const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); o.computeVertexNormals(); return o; };
+    const PANES = [[[0.165, 88.5], [0.205, 52], [0.315, 58], [0.285, 88.5]], [[0.215, 49], [0.29, 33], [0.385, 43], [0.325, 55]], [[0.305, 30.5], [0.375, 24], [0.43, 36], [0.395, 41]]];
+    const flip = c => c.map(([u, a]) => [u, 180 - a]);
+    for (const side of [c => c, flip]) { for (const c of PANES) add(patch(side(c), 0.035), m.glass, false).renderOrder = 4;
+      for (const c of [[[0.15, 90], [0.195, 48], [0.33, 55], [0.3, 90]], [[0.195, 48], [0.28, 30], [0.4, 42], [0.33, 55]], [[0.28, 30], [0.385, 20], [0.455, 36], [0.4, 42]]]) add(patch(side(c), 0.02), m.dark, false).renderOrder = 3; }
     // tanks: 40% of the hydrogen ahead of the cabin and 60% behind
-    const inner = R - foam - 0.25 * FT, tanks = a.tank_length * FT, front = 1.05 * D, fwd = 0.4 * tanks, aft = 0.6 * tanks, cabin0 = front + fwd + 0.15 * D, cabin1 = L - 1.75 * D - aft - 0.15 * D;
-    if (tanks) { add(capsule(front, fwd, inner), m.fuel, false); add(capsule(cabin1 + 0.15 * D, aft, Math.min(inner, R * 0.93)), m.fuel, false); }
+    const inner = R - foam - 0.25 * FT, tanks = a.tank_length * FT, front = 1.3 * D, fwd = 0.4 * tanks, aft = 0.6 * tanks, cabin0 = front + fwd + 0.15 * D, cabin1 = L - 1.75 * D - aft - 0.15 * D;
+    if (tanks) for (const [x0, len] of [[front, fwd], [cabin1 + 0.15 * D, aft]]) {                                  // each tank follows the skin, with the foam between them
+      const cap = Math.min(inner / 2, len / 2), secs = []; for (let i = 0; i <= 40; i++) { const x = x0 + len * (0.5 - 0.5 * Math.cos(Math.PI * i / 40)), e = Math.min(x - x0, x0 + len - x), [, y, h] = section(x); secs.push([x, y, Math.max(0.02, (h - R + inner) * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, e / cap)) ** 2)))]); }
+      add(hull(secs), m.fuel, false); }
     const decks = D > 6.4 ? [-0.18, 0.44] : [-0.18];
     for (const y of decks) { const f = new THREE.BoxGeometry(cabin1 - cabin0, 0.05 * D, 1.6 * R * (y > 0 ? 0.85 : 1)); f.translate((cabin0 + cabin1) / 2, (y - 0.06) * R, 0); add(f, m.seat, false);
       const n = Math.floor((cabin1 - cabin0) / 0.85), rows = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.24 * R, 1.35 * R * (y > 0 ? 0.85 : 1)), m.seat, n), M = new THREE.Matrix4(); for (let i = 0; i < n; i++) rows.setMatrixAt(i, M.makeTranslation(cabin0 + 0.6 + i * 0.85, (y + 0.1) * R, 0)); g.add(rows);

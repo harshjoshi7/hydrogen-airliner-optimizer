@@ -21,12 +21,13 @@
   <div class="cap"><h2 id="tank2h"></h2><p class="lead" id="tank2"></p></div></div></section>
 <section id="side"><div class="pin"><h2>The same trip on kerosene</h2>
   <div class="foot"><p><b class="cold">Hydrogen, left</b> <b class="warm">Kerosene, right</b></p><dl id="main_rows"></dl></div></div></section>
-<section id="yours"><div class="pin"><div class="top"><h2 id="verdict" role="status">Design your own</h2><p id="caution"></p></div>
+<section id="yours"><div class="pin"><div class="top"><h2 id="verdict" role="status">Design your own</h2><p id="caution"></p><p class="try">Start from <span id="presets"></span></p></div>
   <form id="controls" class="card" aria-label="Mission" onsubmit="return false">
+    <div id="orders"><div id="orderNames" role="group" aria-label="Airline orders"></div><p id="wish"></p><ul id="wants" aria-live="polite"></ul></div>
     <div id="bars"></div>
     <div class="dials"><div class="dial"><label for="pax">Passengers<output id="pax_o" for="pax"></output></label><input id="pax" type="range" min="100" max="450" step="10"></div><div class="dial"><label for="range">Range<output id="range_o" for="range"></output></label><input id="range" type="range" min="500" max="7000" step="100"></div><div class="dial"><label for="M">Cruise Mach number<output id="M_o" for="M"></output></label><input id="M" type="range" min="0.7" max="0.88" step="0.01"></div><div class="dial"><label for="field">Runway length<output id="field_o" for="field"></output></label><input id="field" type="range" min="1600" max="3600" step="50"></div></div>
     <details><summary>Goal and 1975 technology</summary><div class="dials"><div class="dial"><span id="gl">Use the least</span><div class="seg" role="radiogroup" aria-labelledby="gl"><label><input type="radio" name="goal" value="energy" checked><span>energy</span></label><label><input type="radio" name="goal" value="gross"><span>take-off weight</span></label></div></div><div class="dial"><label for="tank">Tank weight, against 1975<output id="tank_o" for="tank"></output></label><input id="tank" type="range" min="50" max="250" step="10"></div><div class="dial"><label for="foam">Heat leak, against 1975<output id="foam_o" for="foam"></output></label><input id="foam" type="range" min="50" max="300" step="10"></div></div></details>
-    <p class="try">Start from <span id="presets"></span></p>
+    
   </form></div></section>
 <section id="far"><div class="pin"><div class="card"><h2>How far do you want to fly?</h2>
   <p class="lead" id="farSay" role="status"></p>

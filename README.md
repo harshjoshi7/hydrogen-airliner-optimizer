@@ -11,6 +11,9 @@ Liquid hydrogen holds 2.8 times the energy of kerosene per kilogram but needs ab
 do not fit in a wing. NASA and Lockheed studied this in 1974 to 1976 and printed full weight statements for matching hydrogen and
 kerosene designs. This project tunes its method mainly on the kerosene designs, then checks whether it predicts the hydrogen ones.
 
+On the page you can also try to win three airline orders. Each one lists what the airline wants, such as seats, range, runway
+length or energy use, and ticks it off as your aircraft meets it.
+
 ## What it finds
 
 - At 400 seats and 5,500 nmi, the hydrogen aircraft uses 8% less energy per seat and is 24% lighter at take-off, but 9 m longer.
