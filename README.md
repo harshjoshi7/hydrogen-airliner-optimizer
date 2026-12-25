@@ -1,7 +1,7 @@
 # Hydrogen Airliner Optimizer
 
 Designs the same airliner twice, once for liquid hydrogen and once for kerosene, and compares them: energy, weight, size and
-where the fuel goes. It runs in the browser: the mission is a sentence you can edit, and both aircraft are drawn to one scale. The method is tested on aircraft it was not tuned on.
+where the fuel goes. It runs in the browser: you scroll through the hydrogen aircraft in 3D, then set your own mission and compare it with a kerosene aircraft at the same scale. The method is tested on aircraft it was not tuned on.
 
 **Live page: https://harshjoshi7.github.io/hydrogen-airliner-optimizer/**
 
