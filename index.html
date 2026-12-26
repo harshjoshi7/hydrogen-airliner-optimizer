@@ -5,57 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hydrogen Airliner Optimizer</title>
 <meta name="description" content="Design the same airliner for liquid hydrogen and for kerosene, and compare energy, weight and size.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#cfe6f8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 0h8v16H0z' fill='%23bfe6f5'/%3E%3Cpath d='M8 0h8v16H8z' fill='%23ffb238'/%3E%3Cpath d='M7 1h2v5l6 4v2l-6-2v3l2 1v1H5v-1l2-1v-3l-6 2v-2l6-4z' fill='%230a2c55'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports": {"three": "./vendor/three/three.module.js"}}</script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<form id="controls" aria-label="Mission" onsubmit="return false">
-  <h1>Hydrogen Airliner Optimizer</h1>
-  <p class="ask">Fly <button type="button" data-for="pax"></button> <button type="button" data-for="range"></button> at <button type="button" data-for="M"></button> from a <button type="button" data-for="field"></button> runway, using the least <button type="button" data-for="goal"></button>.</p>
-  <div id="tray">
-    <div class="dial" id="d_pax"><label for="pax">Passengers</label><input id="pax" type="range" min="100" max="450" step="10"><output id="pax_o" for="pax"></output></div>
-    <div class="dial" id="d_range"><label for="range">Range</label><input id="range" type="range" min="500" max="7000" step="100"><output id="range_o" for="range"></output></div>
-    <div class="dial" id="d_M"><label for="M">Cruise Mach number</label><input id="M" type="range" min="0.7" max="0.88" step="0.01"><output id="M_o" for="M"></output></div>
-    <div class="dial" id="d_field"><label for="field">Runway length</label><input id="field" type="range" min="1600" max="3600" step="50"><output id="field_o" for="field"></output></div>
-    <div class="dial" id="d_goal"><span id="gl">Use the least</span>
-      <div class="seg" role="radiogroup" aria-labelledby="gl"><label><input type="radio" name="goal" value="energy" checked><span>energy</span></label><label><input type="radio" name="goal" value="gross"><span>take-off weight</span></label></div>
-      <small>Both aircraft get a new wing, cruise height, engines and foam for this goal.</small></div>
-    <div class="dial" id="d_tank"><label for="tank">Tank weight, against 1975</label><input id="tank" type="range" min="50" max="250" step="10"><output id="tank_o" for="tank"></output></div>
-    <div class="dial" id="d_foam"><label for="foam">Heat leak, against 1975</label><input id="foam" type="range" min="50" max="300" step="10"><output id="foam_o" for="foam"></output></div>
-  </div>
-  <p class="tech">Hydrogen tanks weigh <button type="button" data-for="tank"></button> and their foam leaks <button type="button" data-for="foam"></button> of what NASA and Lockheed assumed in 1975.</p>
-  <p class="try">Or start from <span id="presets"></span></p>
-</form>
-
-<main id="stage" aria-label="The two aircraft">
-  <div id="view"><canvas id="canvas" aria-label="3D view of the hydrogen aircraft on the left and the kerosene aircraft on the right, at the same scale. Drag to turn both, scroll to zoom."></canvas><p id="no3d" role="status" hidden>This browser cannot show the 3D view (WebGL is off). The results and the chart still work.</p></div>
-  <div class="fuel cold"><h2>Liquid hydrogen</h2><p>Fuel sits in two tanks in the fuselage</p></div>
-  <div class="fuel warm"><h2>Kerosene</h2><p>Fuel sits in the wings</p></div>
-  <section id="card" aria-label="Result">
-    <p id="verdict" role="status">Sizing both aircraft</p>
-    <table><thead><tr><th scope="col">Hydrogen</th><td></td><th scope="col">Kerosene</th></tr></thead><tbody id="main_rows"></tbody></table>
-    <p id="caution"></p>
-  </section>
-  <button type="button" id="home">Reset view</button>
-</main>
-
-<div id="more">
-  <section aria-label="Range">
-    <h2>Energy per seat, for every range</h2>
-    <svg id="chart" role="img" aria-label="Energy per seat-kilometre against range for both fuels"></svg>
-    <p class="hint">Each point on a line is a new aircraft optimised for that range. Rings are the designs printed in the NASA/Lockheed reports, for the nearest cabin size. Most sit higher, partly because their wings are shorter: Lockheed chose them for cost.</p>
-  </section>
-  <section aria-label="All figures">
-    <h2>The rest of both designs</h2>
-    <table id="full"><thead><tr><td></td><th scope="col">Hydrogen</th><th scope="col">Kerosene</th></tr></thead><tbody id="rows"></tbody></table>
-  </section>
-</div>
-<footer>
+<div id="stage"><canvas id="canvas" aria-label="3D view of the hydrogen aircraft and the kerosene aircraft at the same scale. Drag to turn them."></canvas></div>
+<p id="no3d" role="status" hidden>This browser cannot show the 3D view because WebGL is off. The results and the chart still work.</p>
+<main>
+<section id="hero"><div class="pin"><div class="top"><h1>An airliner that runs on hydrogen</h1>
+  <p class="lead" id="intro" role="status">Sizing the aircraft.</p></div><p id="hint">Scroll to look inside, drag to turn it</p></div></section>
+<section id="tanks"><div class="pin"><div class="cap"><h2>Two tanks around the cabin</h2><p class="lead" id="tank1"></p></div>
+  <div class="cap"><h2 id="tank2h"></h2><p class="lead" id="tank2"></p></div></div></section>
+<section id="side"><div class="pin"><h2>The same trip on kerosene</h2>
+  <div class="foot"><p><b class="cold">Hydrogen, left</b> <b class="warm">Kerosene, right</b></p><dl id="main_rows"></dl></div></div></section>
+<section id="yours"><div class="pin"><div class="top"><h2 id="verdict" role="status">Design your own</h2><p id="caution"></p><p class="try">Start from <span id="presets"></span></p></div>
+  <form id="controls" class="card" aria-label="Mission" onsubmit="return false">
+    <div id="orders"><div id="orderNames" role="group" aria-label="Airline orders"></div><p id="wish"></p><ul id="wants" aria-live="polite"></ul></div>
+    <div id="bars"></div>
+    <div class="dials"><div class="dial"><label for="pax">Passengers<output id="pax_o" for="pax"></output></label><input id="pax" type="range" min="100" max="450" step="10"></div><div class="dial"><label for="range">Range<output id="range_o" for="range"></output></label><input id="range" type="range" min="500" max="7000" step="100"></div><div class="dial"><label for="M">Cruise Mach number<output id="M_o" for="M"></output></label><input id="M" type="range" min="0.7" max="0.88" step="0.01"></div><div class="dial"><label for="field">Runway length<output id="field_o" for="field"></output></label><input id="field" type="range" min="1600" max="3600" step="50"></div></div>
+    <details><summary>Goal and 1975 technology</summary><div class="dials"><div class="dial"><span id="gl">Use the least</span><div class="seg" role="radiogroup" aria-labelledby="gl"><label><input type="radio" name="goal" value="energy" checked><span>energy</span></label><label><input type="radio" name="goal" value="gross"><span>take-off weight</span></label></div></div><div class="dial"><label for="tank">Tank weight, against 1975<output id="tank_o" for="tank"></output></label><input id="tank" type="range" min="50" max="250" step="10"></div><div class="dial"><label for="foam">Heat leak, against 1975<output id="foam_o" for="foam"></output></label><input id="foam" type="range" min="50" max="300" step="10"></div></div></details>
+    
+  </form></div></section>
+<section id="far"><div class="pin"><div class="card"><h2>How far do you want to fly?</h2>
+  <p class="lead" id="farSay" role="status"></p>
+  <svg id="chart" role="img" aria-label="Energy per seat-kilometre against range for both fuels. Drag to choose a range."></svg>
+  <p class="hint">Each point on a line is a new aircraft optimised for that range. Rings are the designs printed in the NASA/Lockheed reports, for the nearest cabin size. Most sit higher, partly because their wings are shorter: Lockheed chose them for cost.</p></div></div></section>
+<section id="more"><div>
+  <h2>The rest of both designs</h2>
+  <table id="full"><thead><tr><td></td><th scope="col">Hydrogen</th><th scope="col">Kerosene</th></tr></thead><tbody id="rows"></tbody></table>
+  <h2>How far to trust it</h2>
   <p>A concept-level study. Checked against ten NASA/Lockheed paper designs from 1975–76: take-off weight within 6%, trip fuel within 9%. It favours hydrogen by up to 6% in energy compared with those studies up to 5,500 nmi, so small gaps mean nothing. Energy is what is in the fuel tank, including hydrogen that boils off. Making, liquefying and transporting the hydrogen is not included, nor is cost or climate effect. Not for design approval.</p>
   <p><a href="https://github.com/harshjoshi7/hydrogen-airliner-optimizer">Method, checks and source code</a></p>
-</footer>
+</div></section>
+</main>
 </body>
 </html>
