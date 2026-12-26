@@ -5,7 +5,7 @@ where the fuel goes. It runs in the browser: you scroll through the hydrogen air
 
 **Live page: https://harshjoshi7.github.io/hydrogen-airliner-optimizer/**
 
-![The mission written as a sentence, and below it the hydrogen airliner on blue and the kerosene one on amber, seen from above with their fuel tanks visible and the main results between them](docs/explorer.jpg)
+![The hydrogen airliner cut open above the clouds, with one insulated tank in front of the cabin and one behind it](docs/explorer.jpg)
 
 Liquid hydrogen holds 2.8 times the energy of kerosene per kilogram but needs about four times the volume, in insulated tanks that
 do not fit in a wing. NASA and Lockheed studied this in 1974 to 1976 and printed full weight statements for matching hydrogen and
